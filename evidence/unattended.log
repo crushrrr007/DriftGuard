@@ -1,0 +1,197 @@
+[2026-12-18T06:54:21Z] Run started; main_sha=249d35236723254b4f8d76ca5735b3f8a931517d initial_sonar_analysis=745f78ef-b383-4374-a115-c776c8740046 duration_seconds=21600 cadence_seconds=1800
+[2026-12-18T06:54:21Z] Cycle 1 started; elapsed_seconds=0
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T06:54:38Z] Cycle 1 finished; exit=0 elapsed_seconds=17
+[2026-12-18T07:24:21Z] Cycle 2 started; elapsed_seconds=1800
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T07:24:35Z] Cycle 2 finished; exit=0 elapsed_seconds=1814
+[2026-12-18T07:54:21Z] Cycle 3 started; elapsed_seconds=3600
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T07:54:39Z] Cycle 3 finished; exit=0 elapsed_seconds=3618
+[2026-12-18T08:24:21Z] Cycle 4 started; elapsed_seconds=5400
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T08:24:35Z] Cycle 4 finished; exit=0 elapsed_seconds=5414
+[2026-12-18T08:54:21Z] Cycle 5 started; elapsed_seconds=7200
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T08:54:34Z] Cycle 5 finished; exit=0 elapsed_seconds=7213
+[2026-12-18T09:24:21Z] Cycle 6 started; elapsed_seconds=9000
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T09:24:36Z] Cycle 6 finished; exit=0 elapsed_seconds=9015
+[2026-12-18T09:54:21Z] Cycle 7 started; elapsed_seconds=10800
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T09:54:35Z] Cycle 7 finished; exit=0 elapsed_seconds=10814
+[2026-12-18T10:24:21Z] Cycle 8 started; elapsed_seconds=12600
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T10:24:34Z] Cycle 8 finished; exit=0 elapsed_seconds=12613
+[2026-12-18T10:54:21Z] Cycle 9 started; elapsed_seconds=14400
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T10:54:36Z] Cycle 9 finished; exit=0 elapsed_seconds=14415
+[2026-12-18T11:24:21Z] Cycle 10 started; elapsed_seconds=16200
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T11:24:38Z] Cycle 10 finished; exit=0 elapsed_seconds=16217
+[2026-12-18T11:54:21Z] Cycle 11 started; elapsed_seconds=18000
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T11:54:34Z] Cycle 11 finished; exit=0 elapsed_seconds=18013
+[2026-12-18T12:24:21Z] Cycle 12 started; elapsed_seconds=19800
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T12:24:35Z] Cycle 12 finished; exit=0 elapsed_seconds=19814
+[2026-12-18T12:54:21Z] Cycle 13 started; elapsed_seconds=21600
+
+> day2
+> node workflow.mts gate main 249d35236723254b4f8d76ca5735b3f8a931517d
+
+Run directory: [redacted]
+Scan: line 3, missing script test:old
+Repair: invoking Tirion
+Tirion: {"exit":0,"outcome":{"status":"completed"},"session_id":"[redacted]","tools":{"calls":2,"successes":2,"errors":0,"denials":0},"model_steps":3}
+Verify: zero findings; npm exit=0; marker present=true
+(node:[redacted]) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+Gatekeeper: {"target":{"kind":"main","sha":"249d35236723254b4f8d76ca5735b3f8a931517d"},"verdict":"pass","evidence":{"source":"sonarcloud","sha":"249d35236723254b4f8d76ca5735b3f8a931517d","status":"OK","analysisId":"745f78ef-b383-4374-a115-c776c8740046","analysisDate":"2026-12-18T06:52:52+0000"}}
+Final run status: succeeded
+[2026-12-18T12:54:34Z] Cycle 13 finished; exit=0 elapsed_seconds=21613
+[2026-12-18T12:54:34Z] Run finished; elapsed_seconds=21613 cycles=13 failures=0
