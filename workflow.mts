@@ -5,6 +5,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { AgentWorkflowRunner, createOmega, defineWorkflow, inputStep, outputStep, toolStep, tool } from '@future-agi/omega-core';
 import { auditNpmScripts } from './audit.mts';
+import { checkGate, parseGateTarget, type GateTarget } from './gatekeeper.mts';
 
 const staleScript = 'test:old';
 const original = '# Fixture instructions\n\nRun `npm run test:old` before submitting changes.\nKeep changes small.\n';
@@ -35,7 +36,18 @@ function count(value: unknown): number | undefined {
 async function main() {
   const args = process.argv.slice(2);
   const resuming = args.length === 2 && args[0] === 'resume';
-  assert.ok(args.length === 0 || resuming, 'Usage: npm run day2 -- [resume <run-directory>]');
+  let gate: GateTarget | undefined;
+  if (args[0] === 'gate') {
+    if (args.length === 3 && args[1] === 'main') {
+      gate = parseGateTarget({ kind: 'main', sha: args[2] });
+    } else if (args.length === 4 && args[1] === 'pr' && /^[1-9][0-9]*$/.test(args[2]) && args[2] === args[2].trimEnd()) {
+      gate = parseGateTarget({ kind: 'pr', sha: args[3], number: Number(args[2]) });
+    }
+  }
+  if (args.length !== 0 && !resuming && !gate) {
+    console.error('Usage: npm run day2 -- [resume <run-directory> | gate main <40-character-lowercase-sha> | gate pr <number> <40-character-lowercase-sha>]');
+    throw new Error('Invalid workflow arguments');
+  }
   const runDirectory = resuming ? resolve(args[1]) : mkdtempSync(join(tempRoot, prefix));
   assert.equal(dirname(runDirectory), tempRoot, 'Run directory must be directly under the system temp directory');
   assert.match(basename(runDirectory), /^driftguard-day2-[A-Za-z0-9]{6}$/);
@@ -43,13 +55,21 @@ async function main() {
   console.log(`Run directory: ${runDirectory}`);
 
   const fixture = join(runDirectory, 'fixture');
-  const input = { runDirectory };
   const identityPath = join(runDirectory, 'run.json');
   const receiptPath = join(runDirectory, 'receipt.log');
   const checkpointPath = join(runDirectory, 'checkpoint.json');
+  const savedIdentity = resuming ? readFileSync(regular(identityPath), 'utf8') : undefined;
+  if (savedIdentity !== undefined) {
+    const saved = record(JSON.parse(savedIdentity));
+    if (saved && Object.hasOwn(saved, 'gate')) {
+      gate = parseGateTarget(saved.gate);
+      assert.ok(gate, 'Invalid gate target in run identity');
+    }
+  }
+  const input = gate ? { runDirectory, gate } : { runDirectory };
   const identity = JSON.stringify({ format: 'driftguard-day2-v1', ...input });
   if (resuming) {
-    assert.equal(readFileSync(regular(identityPath), 'utf8'), identity, 'Run identity mismatch');
+    assert.equal(savedIdentity, identity, 'Run identity mismatch');
     regular(receiptPath);
   } else {
     writeFileSync(identityPath, identity, { flag: 'wx', mode: 0o600 });
@@ -154,14 +174,28 @@ async function main() {
     },
   });
 
-  const { workflow } = defineWorkflow({ name: 'driftguard-day2', steps: [
+  const target = gate;
+  const gatekeeper = target && tool({
+    name: 'gatekeeper', description: 'Require a passing public quality gate for this exact commit',
+    inputSchema: { receipt: 'string' },
+    execute: async ({ receipt }: { receipt: string }) => {
+      assert.equal(receipt, marker, 'Expected the verified smoke receipt');
+      const result = await checkGate(target);
+      log(`Gatekeeper: ${JSON.stringify({ target, ...result })}`);
+      if (result.verdict !== 'pass') throw new Error(`Quality gate ${result.verdict}: ${result.evidence.status}`);
+      return marker;
+    },
+  });
+
+  const { workflow } = defineWorkflow({ name: gatekeeper ? 'driftguard-day3-gated' : 'driftguard-day2', steps: [
     inputStep(),
     toolStep('scan', scan, { arguments: {} }),
     toolStep('repair', repair, { arguments: { script: '{{nodes.scan.content}}' } }),
     toolStep('verify', verify, { arguments: { repair: '{{nodes.repair.content}}' } }),
-    outputStep('final', { inputFrom: 'nodes.verify.content' }),
+    ...(gatekeeper ? [toolStep('gatekeeper', gatekeeper, { arguments: { receipt: '{{nodes.verify.content}}' } })] : []),
+    outputStep('final', { inputFrom: gatekeeper ? 'nodes.gatekeeper.content' : 'nodes.verify.content' }),
   ] });
-  const { runtime } = createOmega({ tools: [scan, repair, verify] });
+  const { runtime } = createOmega({ tools: gatekeeper ? [scan, repair, verify, gatekeeper] : [scan, repair, verify] });
   const runner = new AgentWorkflowRunner({ runtime, onEvent(event) {
     if (event.kind !== 'workflow.checkpointed') return;
     const scratch = mkdtempSync(join(runDirectory, '.checkpoint-'));
@@ -172,19 +206,24 @@ async function main() {
     rmdirSync(scratch);
   } });
 
+  function finished(checkpoint: unknown) {
+    const saved = record(checkpoint);
+    const state = record(saved?.state);
+    assert.ok(state, 'Invalid checkpoint state');
+    assert.deepEqual(state.input, input, 'Checkpoint input does not match this generated run');
+    const completed = saved?.completedNodeIds;
+    return saved?.phase === 'finished'
+      && Array.isArray(completed) && completed.includes('final')
+      && (!gatekeeper || completed.includes('gatekeeper'))
+      && record(state.nodes)?.final === marker;
+  }
+
   try {
     let run;
     if (resuming) {
       const instructions = readFixture();
       const checkpoint = JSON.parse(readFileSync(regular(checkpointPath), 'utf8'));
-      const saved = record(checkpoint);
-      const state = record(saved?.state);
-      assert.ok(state, 'Invalid checkpoint state');
-      assert.deepEqual(state.input, input, 'Checkpoint input does not match this generated run');
-      if (saved?.phase === 'finished'
-        && Array.isArray(saved.completedNodeIds) && saved.completedNodeIds.includes('final')
-        && record(state.nodes)?.final === marker
-        && instructions.equals(Buffer.from(repaired))) {
+      if (finished(checkpoint) && instructions.equals(Buffer.from(repaired))) {
         log('Final run status: succeeded');
         return;
       }
@@ -195,6 +234,10 @@ async function main() {
     const succeeded = run.status === 'succeeded';
     const markerMatches = run.output === marker;
     if (succeeded && markerMatches) {
+      if (gatekeeper) {
+        const checkpoint = JSON.parse(readFileSync(regular(checkpointPath), 'utf8'));
+        assert.ok(finished(checkpoint), 'Gated workflow did not finish with a final checkpoint');
+      }
       log('Final run status: succeeded');
     } else {
       log(`Final run status: failed (runner succeeded=${succeeded}; marker matches=${markerMatches})`);
