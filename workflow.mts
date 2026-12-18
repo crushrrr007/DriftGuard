@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, lstatSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { AgentWorkflowRunner, createOmega, defineWorkflow, inputStep, outputStep, toolStep, tool } from '@future-agi/omega-core';
 import { auditNpmScripts } from './audit.mts';
 
@@ -99,7 +99,7 @@ async function main() {
       }
       assert.ok(instructions.equals(Buffer.from(original)), 'Unexpected repair fixture instructions');
       log('Repair: invoking Tirion');
-      const result = spawnSync('tirion', [
+      const result = spawnSync(resolve(homedir(), '.local', 'bin', 'tirion'), [
         '--prompt', 'In the current fixture directory, edit only AGENTS.md: replace the single backticked npm run test:old with npm run test. Preserve all other bytes. Do not change any other file and do not run commands.',
         '--format', 'result-json', '--prompt-permission-mode', 'fail-on-ask',
       ], { cwd: fixture, shell: false, input: '', encoding: 'utf8', timeout: 120_000, maxBuffer: 1024 * 1024 });
@@ -137,8 +137,14 @@ async function main() {
       const instructions = readFixture();
       assert.ok(instructions.equals(Buffer.from(repaired)), 'AGENTS.md differs from the exact expected repair');
       assert.deepEqual(auditNpmScripts(instructions.toString('utf8'), JSON.parse(manifest)), []);
-      const result = spawnSync('npm', ['run', 'test'], {
+      const npmExecPath = process.env.npm_execpath;
+      assert.ok(npmExecPath && isAbsolute(npmExecPath), 'Expected an absolute npm_execpath from npm run day2');
+      const npmCliPath = realpathSync(npmExecPath);
+      assert.ok(basename(npmCliPath) === 'npm-cli.js' && lstatSync(npmCliPath).isFile(), 'Expected a regular npm-cli.js file');
+      const path = [dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter);
+      const result = spawnSync(process.execPath, [npmCliPath, 'run', 'test'], {
         cwd: fixture, shell: false, input: '', encoding: 'utf8', timeout: 30_000, maxBuffer: 1024 * 1024,
+        env: { ...process.env, PATH: path },
       });
       const markerPresent = (result.stdout ?? '').split(/\r?\n/).includes(marker);
       log(`Verify: zero findings; npm exit=${result.status}; marker present=${markerPresent}`);
