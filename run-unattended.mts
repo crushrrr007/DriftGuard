@@ -157,7 +157,9 @@ async function main() {
     const lock = join(root, '.driftguard-unattended.lock');
     const fd = openSync(lock, 'wx', 0o600);
     try {
-      for (let next = 0; !signal && next < duration * 1000; next += cadence * 1000) {
+      const interval = cadence * 1000;
+      let next = 0;
+      while (!signal && next < duration * 1000) {
         if (next > elapsed()) await sleep(next - elapsed(), undefined, { signal: stop.signal });
         if (signal || (cycles > 0 && elapsed() >= duration * 1000)) break;
         const cycle = cycles + 1;
@@ -258,7 +260,7 @@ async function main() {
         cycles++;
         if (outcome === 'failed') failures++;
         // Skip missed cadence slots; do not launch a backlog of cycles after slow work.
-        next = Math.max(next, (Math.ceil(elapsed() / (cadence * 1000)) - 1) * cadence * 1000);
+        next = Math.max(next + interval, Math.ceil(elapsed() / interval) * interval);
       }
       if (!signal && elapsed() < duration * 1000) await sleep(duration * 1000 - elapsed(), undefined, { signal: stop.signal });
     } finally {

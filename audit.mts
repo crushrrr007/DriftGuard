@@ -19,6 +19,15 @@ const clauseBoundary = /[.!?;](?=[ \t]|$)/;
 const nonInstructionLead = /\b(?:do not|don['’]t|never|avoid|warning|not to|no longer|deprecated|obsolete|histor(?:y|ical(?:ly)?)|previous(?:ly)?|formerly|used to|old command)\b/i;
 const nonInstructionTail = /^[ \t]+(?:(?:was|were|used to be)\b|(?:is|are)\s+(?:deprecated|obsolete|no longer\b|(?:the\s+)?(?:old|previous|legacy)\b)|(?:should|must)\s+not\b)/i;
 
+export function parseFenceMarker(line: string) {
+  const trimmed = line.trimStart();
+  const marker = /^(?:`{3,}|~{3,})/.exec(trimmed)?.[0];
+  if (!marker) return undefined;
+  const trailing = trimmed.slice(marker.length);
+  if (/[\r\n\u2028\u2029]/.test(trailing)) return undefined;
+  return { marker, trailing };
+}
+
 export function findStaleNpmScriptReferences(instructions: string, manifest: unknown): ReferenceFinding[] {
   if (!isRecord(manifest)) throw new Error('Manifest must be an object');
 
@@ -31,9 +40,9 @@ export function findStaleNpmScriptReferences(instructions: string, manifest: unk
   // Match whole simple tokens only. Leave trailing punctuation outside quoted captures.
   const reference = /(?<![^\s`])npm[ \t]+run[ \t]+(?:'([A-Za-z0-9:_.-]+)'|"([A-Za-z0-9:_.-]+)"|([A-Za-z0-9:_.-]+))(?=$|\s|[.,;](?=$|\s)|`+(?=$|[\s.,;:!?)}\]]))/dg;
   for (const [index, line] of instructions.split(/\r?\n/).entries()) {
-    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
-    if (marker && (!fence || (marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()))) {
-      fence = fence ? undefined : marker[1];
+    const parsed = parseFenceMarker(line);
+    if (parsed && (!fence || (parsed.marker[0] === fence[0] && parsed.marker.length >= fence.length && !parsed.trailing.trim()))) {
+      fence = fence ? undefined : parsed.marker;
     } else {
       for (const match of line.matchAll(reference)) {
         let script = match[1] ?? match[2] ?? match[3];

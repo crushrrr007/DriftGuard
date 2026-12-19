@@ -7,7 +7,7 @@ const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 export function git(root: string, ...args: string[]) {
   // Do not let caller Git overrides silently turn another repository into this package's history.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
-  const result = spawnSync('git', ['--no-replace-objects', '--no-lazy-fetch', ...args], {
+  const result = spawnSync('/usr/bin/git', ['--no-replace-objects', '--no-lazy-fetch', ...args], {
     cwd: root, env, timeout: 5000, maxBuffer: 2 * 1024 * 1024, input: '',
   });
   return !result.error && result.status === 0 ? result.stdout : undefined;

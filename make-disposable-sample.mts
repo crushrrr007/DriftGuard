@@ -11,7 +11,7 @@ if (process.argv.length !== 2) {
 const repo = mkdtempSync(join(realpathSync(tmpdir()), 'driftguard-disposable-sample-'));
 const env = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
   GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
-const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=DriftGuard Sample',
+const git = (...args: string[]) => execFileSync('/usr/bin/git', ['-c', 'user.name=DriftGuard Sample',
   '-c', 'user.email=sample@example.invalid', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: repo, env });
 const write = (name: string, text: string) => writeFileSync(join(repo, name), text);
 const manifest = (scripts: Record<string, string>) => write('package.json', `${JSON.stringify({

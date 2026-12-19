@@ -6,7 +6,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { findStaleNpmScriptReferences } from './audit.mts';
+import { findStaleNpmScriptReferences, parseFenceMarker } from './audit.mts';
 import { checkGate, parseBinding, parseGateTarget } from './gatekeeper.mts';
 import { decideRename, git, headRevision, readRenameHistory, simpleScript } from './rename-history.mts';
 import { record, runTirion, saveJson, syncDirectory } from './workflow-support.mts';
@@ -177,10 +177,11 @@ function fencedLines(text: string) {
   let fence: string | undefined;
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     if (fence) lines.add(index + 1);
-    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
-    if (!marker) continue;
-    if (!fence) fence = marker[1];
-    else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
+    const parsed = parseFenceMarker(line);
+    if (!parsed) continue;
+    const { marker, trailing } = parsed;
+    if (!fence) fence = marker;
+    else if (marker[0] === fence[0] && marker.length >= fence.length && !trailing.trim()) fence = undefined;
   }
   return lines;
 }
