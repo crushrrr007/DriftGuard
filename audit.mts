@@ -14,6 +14,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// Treat these local prose cues as reasons to abstain, not as a full Markdown or natural-language parser.
+const clauseBoundary = /[.!?;](?=[ \t]|$)/;
+const nonInstructionLead = /\b(?:do not|don['’]t|never|avoid|warning|not to|no longer|deprecated|obsolete|histor(?:y|ical(?:ly)?)|previous(?:ly)?|formerly|used to|old command)\b/i;
+const nonInstructionTail = /^[ \t]+(?:(?:was|were|used to be)\b|(?:is|are)\s+(?:deprecated|obsolete|no longer\b|(?:the\s+)?(?:old|previous|legacy)\b)|(?:should|must)\s+not\b)/i;
+
 export function findStaleNpmScriptReferences(instructions: string, manifest: unknown): ReferenceFinding[] {
   if (!isRecord(manifest)) throw new Error('Manifest must be an object');
 
@@ -22,14 +27,33 @@ export function findStaleNpmScriptReferences(instructions: string, manifest: unk
 
   const findings: ReferenceFinding[] = [];
   let offset = 0;
-  // Match whole simple tokens only; backticks can delimit Markdown code spans.
-  const reference = /(?:^|[\s`])npm[ \t]+run[ \t]+(?:'([A-Za-z0-9:_.-]+)'|"([A-Za-z0-9:_.-]+)"|([A-Za-z0-9:_.-]+))(?=$|\s|`+(?=$|[\s.,;:!?)}\]]))/dg;
+  let fence: string | undefined;
+  // Match whole simple tokens only. Leave trailing punctuation outside quoted captures.
+  const reference = /(?<![^\s`])npm[ \t]+run[ \t]+(?:'([A-Za-z0-9:_.-]+)'|"([A-Za-z0-9:_.-]+)"|([A-Za-z0-9:_.-]+))(?=$|\s|[.,;](?=$|\s)|`+(?=$|[\s.,;:!?)}\]]))/dg;
   for (const [index, line] of instructions.split(/\r?\n/).entries()) {
-    for (const match of line.matchAll(reference)) {
-      const script = match[1] ?? match[2] ?? match[3];
-      if (script.startsWith('-')) continue;
-      if (!Object.hasOwn(scripts, script) || typeof scripts[script] !== 'string') {
-        const [start, end] = (match.indices![1] ?? match.indices![2] ?? match.indices![3])!;
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (marker && (!fence || (marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()))) {
+      fence = fence ? undefined : marker[1];
+    } else {
+      for (const match of line.matchAll(reference)) {
+        let script = match[1] ?? match[2] ?? match[3];
+        if (script.startsWith('-') || Object.hasOwn(scripts, script) && typeof scripts[script] === 'string') continue;
+        const prefix = line.slice(0, match.index);
+        const after = line.slice(match.index + match[0].length);
+        const inlineCode = after.startsWith('`') || (prefix.match(/`+/g)?.length ?? 0) % 2 === 1;
+        let [start, end] = (match.indices![1] ?? match.indices![2] ?? match.indices![3])!;
+        if (!fence) {
+          const lead = prefix.split(clauseBoundary).at(-1)!;
+          const tail = after.replace(/^`+/, '').split(clauseBoundary, 1)[0];
+          if (nonInstructionLead.test(lead) || nonInstructionTail.test(tail)) continue;
+          // An exact manifest key wins. Otherwise only unwrap a single prose period.
+          if (!inlineCode && match[3] && script.endsWith('.')) {
+            if (!/[A-Za-z0-9_-]\.$/.test(script) || (after && !/^\s/.test(after))) continue;
+            script = script.slice(0, -1);
+            end--;
+            if (Object.hasOwn(scripts, script) && typeof scripts[script] === 'string') continue;
+          }
+        }
         findings.push({ line: index + 1, script, start: offset + start, end: offset + end });
       }
     }

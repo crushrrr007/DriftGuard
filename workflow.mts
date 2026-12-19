@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, lstatSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { appendFileSync, lstatSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { AgentWorkflowRunner, createOmega, defineWorkflow, inputStep, outputStep, toolStep, tool } from '@future-agi/omega-core';
 import { auditNpmScripts } from './audit.mts';
+import { record, runTirion, saveJson } from './workflow-support.mts';
 import { checkGate, parseGateTarget, type GateTarget } from './gatekeeper.mts';
 
 const staleScript = 'test:old';
@@ -23,11 +24,7 @@ function regular(path: string) {
   return path;
 }
 
-function record(value: unknown): Record<string, unknown> | undefined {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined;
-}
+
 
 function count(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
@@ -119,15 +116,8 @@ async function main() {
       }
       assert.ok(instructions.equals(Buffer.from(original)), 'Unexpected repair fixture instructions');
       log('Repair: invoking Tirion');
-      const result = spawnSync(resolve(homedir(), '.local', 'bin', 'tirion'), [
-        '--prompt', 'In the current fixture directory, edit only AGENTS.md: replace the single backticked npm run test:old with npm run test. Preserve all other bytes. Do not change any other file and do not run commands.',
-        '--format', 'result-json', '--prompt-permission-mode', 'fail-on-ask',
-      ], { cwd: fixture, shell: false, input: '', encoding: 'utf8', timeout: 120_000, maxBuffer: 1024 * 1024 });
-      let report: Record<string, unknown> | undefined;
-      try {
-        report = record(JSON.parse(result.stdout ?? ''));
-      } catch { /* Never log untrusted CLI output or parse errors. */ }
-      const completed = record(report?.outcome)?.status === 'completed';
+      const { result, report, completed } = runTirion(fixture,
+        'In the current fixture directory, edit only AGENTS.md: replace the single backticked npm run test:old with npm run test. Preserve all other bytes. Do not change any other file and do not run commands.');
       const id = report?.session_id;
       const session_id = typeof id === 'string' && id.length === 21 && /^sess_[0-9a-f]{16}$/.test(id) ? id : undefined;
       const used = record(report?.tools);
@@ -198,12 +188,7 @@ async function main() {
   const { runtime } = createOmega({ tools: gatekeeper ? [scan, repair, verify, gatekeeper] : [scan, repair, verify] });
   const runner = new AgentWorkflowRunner({ runtime, onEvent(event) {
     if (event.kind !== 'workflow.checkpointed') return;
-    const scratch = mkdtempSync(join(runDirectory, '.checkpoint-'));
-    const temporary = join(scratch, 'checkpoint.json');
-    writeFileSync(temporary, JSON.stringify(event.checkpoint), { flag: 'wx', mode: 0o600 });
-    renameSync(temporary, checkpointPath);
-    // The scratch directory is empty after publishing the checkpoint.
-    rmdirSync(scratch);
+    saveJson(checkpointPath, event.checkpoint);
   } });
 
   function finished(checkpoint: unknown) {
