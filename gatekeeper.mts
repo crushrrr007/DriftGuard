@@ -1,5 +1,7 @@
 export type GateTarget = { kind: 'main'; sha: string } | { kind: 'pr'; sha: string; number: number };
 
+export type GateBinding = { sonarProject: string; owner: string; repository: string };
+
 type GateStatus = 'OK' | 'ERROR' | 'NONE' | 'unknown' | 'pending' | 'unavailable' | 'invalid' | 'head-mismatch' | 'base-mismatch';
 
 type Evidence = {
@@ -17,8 +19,22 @@ export type GateResult = {
 };
 
 const sonar = 'https://sonarcloud.io/api/';
-const project = 'crushrrr007_DriftGuard';
-const github = 'https://api.github.com/repos/crushrrr007/DriftGuard/pulls/';
+const defaultBinding: GateBinding = {
+  sonarProject: 'crushrrr007_DriftGuard', owner: 'crushrrr007', repository: 'DriftGuard',
+};
+
+export function parseBinding(value: unknown): GateBinding | undefined {
+  const binding = record(value);
+  if (!binding) return undefined;
+  const { sonarProject, owner, repository } = binding;
+  if (typeof sonarProject !== 'string' || !/^[A-Za-z0-9_.:-]+$/.test(sonarProject)
+    || !/[A-Za-z_.:-]/.test(sonarProject) || sonarProject !== sonarProject.trimEnd()
+    || typeof owner !== 'string' || !/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(owner)
+    || owner.length > 39 || owner !== owner.trimEnd()
+    || typeof repository !== 'string' || !/^[A-Za-z0-9_.-]{1,100}$/.test(repository)
+    || repository !== repository.trimEnd() || repository === '.' || repository === '..') return undefined;
+  return { sonarProject, owner, repository };
+}
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -61,9 +77,13 @@ function analysisDate(value: unknown): string | undefined {
     && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
-export async function checkGate(input: GateTarget): Promise<GateResult> {
+export async function checkGate(input: GateTarget, binding: GateBinding = defaultBinding): Promise<GateResult> {
   const target = parseGateTarget(input);
   if (!target) throw new Error('Invalid gate target');
+  const parsed = parseBinding(binding);
+  if (!parsed) throw new Error('Invalid gate binding');
+  const project = encodeURIComponent(parsed.sonarProject);
+  const github = `https://api.github.com/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repository)}/pulls/`;
   const { sha } = target;
   let source: Evidence['source'] = 'sonarcloud';
   const analysis: Pick<Evidence, 'analysisId' | 'analysisDate' | 'sonarStatus'> = {};

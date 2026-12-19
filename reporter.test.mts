@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { morningReport } from './reporter.mts';
+import { readFileSync } from 'node:fs';
+import { morningReport, structuredMorningReport } from './reporter.mts';
 
 const sha = '249d35236723254b4f8d76ca5735b3f8a931517d';
 const stamp = (event: string) => `[2026-12-18T06:54:21Z] ${event}`;
@@ -78,5 +79,107 @@ test('distinguishes interruption, invalid completion markers and unrecognizable 
   }
   for (const invalid of ['', 'unrelated output\n', start, log(start.replace('cadence_seconds=1800', 'cadence_seconds=0'))]) {
     assert.throws(() => morningReport(invalid), /Unrecognizable DriftGuard log/);
+  }
+});
+
+test('reproduces the published evidence report byte for byte', () => {
+  const evidence = (name: string) => readFileSync(new URL(`./evidence/${name}`, import.meta.url));
+  assert.deepEqual(Buffer.from(morningReport(evidence('unattended.log').toString('utf8'))), evidence('morning-report.md'));
+});
+
+const records = (...events: object[]) => log(...events.map(event => JSON.stringify({ v: 1, runId: 'night-1', ...event })));
+const repository = 'owner/repo';
+const started = { type: 'run-start', at: '2026-12-18T06:54:21.000Z', repository };
+const finished = { type: 'run-end', at: '2026-12-18T06:54:31.000Z', cycles: 1, recoveries: 0 };
+const closed = { type: 'cycle', cycle: 1, revision: sha, outcome: 'findings', findingIds: ['rename'], evidence: 'cycle/1' };
+const patch = 'a'.repeat(64);
+const target = { repository, project: 'owner_repo', ref: 'pr:4', sha: '5'.repeat(40) };
+const fixed = {
+  type: 'finding', findingId: 'rename', cycle: 1, revision: sha, decision: 'repair',
+  file: 'AGENTS.md', line: 3, command: 'npm run test:old', replacement: 'npm run test:fast',
+  reason: 'Unique historical rename', evidence: 'history/rename', patch, target,
+  repair: { status: 'verified', patch, evidence: 'diff/1' },
+  test: { status: 'pass', patch, evidence: 'test/1' },
+  gate: { status: 'pass', patch, target, evidence: 'gate/1', analysisId: 'analysis-1' },
+};
+
+const totals = (report: string, repair: number, test: number, gate: number) =>
+  assert.ok(report.includes(`Verified repairs: ${repair}; verified test passes: ${test}; verified gate passes: ${gate}`));
+
+test('structured report leads with unresolved decisions and distinguishes mixed outcomes', () => {
+  const review = { type: 'finding', findingId: 'lint', cycle: 1, revision: sha, decision: 'review',
+    file: 'AGENTS.md', line: 4, command: 'npm run lint', candidates: ['lint:src', 'lint:docs'],
+    reason: 'No unique replacement', evidence: 'history/lint' };
+  const failed = { ...fixed, cycle: 2, findingId: 'failed', repair: undefined, gate: undefined,
+    test: { ...fixed.test, status: 'fail', evidence: 'test/2' } };
+  const report = structuredMorningReport(records(started, fixed, review, failed,
+    { ...closed, findingIds: ['rename', 'lint'] },
+    { ...closed, cycle: 2, outcome: 'failed', reason: 'Test exited nonzero', findingIds: ['failed'], evidence: 'cycle/2' },
+    { ...closed, cycle: 3, outcome: 'clean', findingIds: [], evidence: 'cycle/3' },
+    { ...closed, cycle: 4, outcome: 'recheck', findingIds: [], evidence: 'cycle/4' },
+    { type: 'recovery', cycle: 1, recoveryId: 'resume', stage: 'verify', action: 'Reused saved diff', evidence: 'checkpoint/1' },
+    { ...finished, cycles: 4, recoveries: 1 }));
+  assert.ok(report.indexOf('lint:src, lint:docs') < report.indexOf('## Ready for review'));
+  assert.match(report, /Ready for review\n\n- Cycle 1.*test:fast.*analysis-1/);
+  assert.match(report, /head 5555.*analysis-1/);
+  assert.match(report, /test: fail \[evidence: test\/2\]; gate: missing/);
+  assert.match(report, /Reused saved diff \[evidence: checkpoint\/1\]/);
+  assert.match(report, /Recorded cycles: 4 \/ 4; clean: 1; rechecks: 1; failed: 1/);
+  assert.match(report, /Duration: 10 seconds/);
+  totals(report, 1, 1, 1);
+});
+
+test('incomplete snapshots never count recorded passes as verified', () => {
+  for (const input of [records(started, fixed, closed), records(started, fixed, closed, finished).trimEnd(),
+    records(started, fixed, { ...closed, findingIds: ['rename', 'missing'] }, finished),
+    records(started, fixed, closed, { ...finished, recoveries: 1 }),
+    records(started, fixed, closed, { ...finished, cycles: 2 }), records(fixed, closed, finished),
+    records(started, fixed, finished), records(started, fixed, closed, finished) + '{"v":']) {
+    const report = structuredMorningReport(input);
+    assert.match(report, /Incomplete evidence/);
+    assert.match(report, /None verified/);
+    totals(report, 0, 0, 0);
+  }
+});
+
+test('ignores identical replays and counts shared receipts once', () => {
+  const report = structuredMorningReport(records(started, fixed, { ...fixed, findingId: 'second' },
+    { ...closed, findingIds: ['rename', 'second'] }, finished, fixed, { at: finished.at, ...finished }));
+  assert.match(report, /Complete evidence/);
+  assert.match(report, /duplicate records ignored: 2/);
+  totals(report, 1, 1, 1);
+});
+
+test('rejects contradictions and malformed committed events', () => {
+  for (const input of [records(started, fixed, { ...fixed, reason: 'different' }),
+    records(started, fixed, { ...fixed, findingId: 'second', test: { ...fixed.test, status: 'fail' } }),
+    records(started, fixed, { ...closed, revision: target.sha }, finished),
+    records(started, fixed, { ...closed, findingIds: ['other'] }, finished),
+    records(started, fixed, closed, { ...finished, cycles: 0 }),
+    records(started, finished, fixed), records(started, { ...closed, runId: 'other' }),
+    records(started, { ...fixed, v: 2 }), records(started, { ...fixed, gate: { ...fixed.gate, analysisId: undefined } }),
+    records(started, { ...closed, findingIds: ['rename', 'rename'] }), records(started) + '{\n']) {
+    assert.throws(() => structuredMorningReport(input), /structured|cycle manifest|Run-end/);
+  }
+});
+
+test('matches each receipt independently and blocks readiness on any mismatch or skip', () => {
+  const otherPatch = 'b'.repeat(64);
+  const variants: [object, number, number, number, RegExp][] = [
+    [{ repair: { ...fixed.repair, patch: otherPatch } }, 0, 1, 1, /Repair: mismatch/],
+    [{ test: { ...fixed.test, patch: otherPatch } }, 1, 0, 1, /test: mismatch/],
+    [{ test: { ...fixed.test, status: 'skipped' } }, 1, 0, 1, /test: skipped/],
+    [{ gate: { ...fixed.gate, patch: otherPatch } }, 1, 1, 0, /gate: mismatch/],
+    [{ target: { ...target, repository: 'another/repo' },
+      gate: { ...fixed.gate, target: { ...target, repository: 'another/repo' } } }, 1, 1, 0, /gate: mismatch/],
+    [{ gate: { ...fixed.gate, status: 'blocked', analysisId: undefined } }, 1, 1, 0, /gate: blocked/],
+    ...(['sha', 'repository', 'project', 'ref'] as const).map((key): [object, number, number, number, RegExp] =>
+      [{ gate: { ...fixed.gate, target: { ...target, [key]: sha } } }, 1, 1, 0, /gate: mismatch/]),
+  ];
+  for (const [changes, repair, test, gate, message] of variants) {
+    const report = structuredMorningReport(records(started, { ...fixed, ...changes }, closed, finished));
+    assert.match(report, /None verified/);
+    assert.match(report, message);
+    totals(report, repair, test, gate);
   }
 });

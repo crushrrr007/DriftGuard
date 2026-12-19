@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "day2": "node workflow.mts",
-    "test": "node --test audit.test.mts"
+    "test": "node --test ./*.test.mts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.4.2"
